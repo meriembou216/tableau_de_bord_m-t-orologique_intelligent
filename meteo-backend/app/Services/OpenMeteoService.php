@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class OpenMeteoService
+{
+    private string $baseUrl;
+    private string $archiveUrl;
+    private string $geoUrl;
+
+    public function __construct()
+    {
+        $this->baseUrl    = config('services.open_meteo.base_url', 'https://api.open-meteo.com/v1');
+        $this->archiveUrl = config('services.open_meteo.archive_url', 'https://archive-api.open-meteo.com/v1');
+        $this->geoUrl     = config('services.open_meteo.geo_url', 'https://geocoding-api.open-meteo.com/v1');
+    }
+
+    public function getCurrent(float $lat, float $lon): array
+    {
+        $response = Http::get("{$this->baseUrl}/forecast", [
+            'latitude'  => $lat,
+            'longitude' => $lon,
+            'current'   => implode(',', [
+                'temperature_2m',
+                'relative_humidity_2m',
+                'apparent_temperature',
+                'precipitation',
+                'wind_speed_10m',
+                'wind_direction_10m',
+                'weathercode',
+                'is_day',
+            ]),
+            'timezone' => 'auto',
+        ]);
+
+        $this->assertSuccess($response);
+
+        return $response->json();
+    }
+
+    public function getForecast(float $lat, float $lon, int $days = 7): array
+    {
+        $response = Http::get("{$this->baseUrl}/forecast", [
+            'latitude'      => $lat,
+            'longitude'     => $lon,
+            'daily'         => implode(',', [
+                'temperature_2m_max',
+                'temperature_2m_min',
+                'precipitation_sum',
+                'windspeed_10m_max',
+                'weathercode',
+                'precipitation_probability_max',
+            ]),
+            'forecast_days' => $days,
+            'timezone'      => 'auto',
+        ]);
+
+        $this->assertSuccess($response);
+
+        return $response->json();
+    }
+
+    public function getHistory(float $lat, float $lon, string $startDate, string $endDate): array
+    {
+        $response = Http::get("{$this->archiveUrl}/archive", [
+            'latitude'   => $lat,
+            'longitude'  => $lon,
+            'start_date' => $startDate,
+            'end_date'   => $endDate,
+            'daily'      => implode(',', [
+                'temperature_2m_max',
+                'temperature_2m_min',
+                'temperature_2m_mean',
+                'precipitation_sum',
+                'windspeed_10m_max',
+                'weathercode',
+            ]),
+            'timezone' => 'auto',
+        ]);
+
+        $this->assertSuccess($response);
+
+        return $response->json();
+    }
+
+    public function searchLocations(string $name, int $count = 5): array
+    {
+        $response = Http::get("{$this->geoUrl}/search", [
+            'name'     => $name,
+            'count'    => $count,
+            'language' => 'fr',
+            'format'   => 'json',
+        ]);
+
+        $this->assertSuccess($response);
+
+        return $response->json('results', []);
+    }
+
+    private function assertSuccess(\Illuminate\Http\Client\Response $response): void
+    {
+        if ($response->failed()) {
+            throw new RuntimeException(
+                'Erreur Open-Meteo : ' . $response->status() . ' — ' . $response->body()
+            );
+        }
+    }
+}
