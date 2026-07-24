@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model'   => env('GEMINI_MODEL', 'gemini-flash-latest'),
+    ],
+
     'open_meteo' => [
         'base_url'    => env('OPEN_METEO_BASE_URL', 'https://api.open-meteo.com/v1'),
         'archive_url' => env('OPEN_METEO_ARCHIVE_URL', 'https://archive-api.open-meteo.com/v1'),

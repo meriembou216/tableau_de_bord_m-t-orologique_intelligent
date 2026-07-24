@@ -16,11 +16,7 @@ class WeatherController extends Controller
     {
         ['lat' => $lat, 'lon' => $lon] = $this->coordinates($request);
 
-        $data = $this->cached("current_{$lat}_{$lon}", 15, fn () =>
-            $this->meteo->getCurrent($lat, $lon)
-        );
-
-        return response()->json($data);
+        return response()->json($this->meteo->getCurrent($lat, $lon));
     }
 
     public function forecast(Request $request): JsonResponse
@@ -28,11 +24,7 @@ class WeatherController extends Controller
         ['lat' => $lat, 'lon' => $lon] = $this->coordinates($request);
         $days = min((int) $request->query('days', 7), 16);
 
-        $data = $this->cached("forecast_{$lat}_{$lon}", 60, fn () =>
-            $this->meteo->getForecast($lat, $lon, $days)
-        );
-
-        return response()->json($data);
+        return response()->json($this->meteo->getForecast($lat, $lon, $days));
     }
 
     public function history(Request $request): JsonResponse
